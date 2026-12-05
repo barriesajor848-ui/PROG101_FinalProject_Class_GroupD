@@ -1,0 +1,138 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Group D"/>
+        <attribute name="authors" value="chris"/>
+        <attribute name="about" value="Community Recyclables &amp; Waste Drop-Off Coordination System"/>
+        <attribute name="saved" value="2026-12-04 03:26:31 PM"/>
+        <attribute name="created" value="Y2hyaXM7REVTS1RPUC04S1NHTk9LOzIwMjYtMTItMDQ7MDk6MTE6MjkgQU07MjkwNQ=="/>
+        <attribute name="edited" value="Y2hyaXM7REVTS1RPUC04S1NHTk9LOzIwMjYtMTItMDQ7MDM6MjY6MzEgUE07MzszMDIz"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="materialCode, actionType, statusMessage, continueSession, choiceInput" type="String" array="False" size=""/>
+            <declare name="weightKg, hubMaxCapacity, hubCurrentLoad, availableSpace, totalApprovedWeight, plasticWeight, metalWeight, otherWeight, avgWeight" type="Real" array="False" size=""/>
+            <declare name="approvedBatches, rejectedBatches" type="Integer" array="False" size=""/>
+            <assign variable="hubMaxCapacity" expression="500.0"/>
+            <assign variable="hubCurrentLoad" expression="120.0"/>
+            <assign variable="totalApprovedWeight" expression="0.0"/>
+            <assign variable="plasticWeight" expression="0.0"/>
+            <assign variable="metalWeight" expression="0.0"/>
+            <assign variable="otherWeight" expression="0.0"/>
+            <assign variable="approvedBatches" expression="0"/>
+            <assign variable="rejectedBatches" expression="0"/>
+            <assign variable="continueSession" expression="&quot;Y&quot;"/>
+            <while expression="continueSession == &quot;Y&quot; OR continueSession == &quot;y&quot;">
+                <output expression="&quot;Enter material code (PLS, MTL, PPR, ORG): &quot;" newline="True"/>
+                <input variable="materialCode"/>
+                <output expression="&quot;Enter batch weight in kg: &quot;" newline="True"/>
+                <input variable="weightKg"/>
+                <output expression="&quot;Enter action mode (DROP or PICKUP): &quot;" newline="True"/>
+                <input variable="actionType"/>
+                <if expression="IsValidBatch(materialCode, weightKg, actionType) == true">
+                    <then>
+                        <assign variable="availableSpace" expression="hubMaxCapacity - hubCurrentLoad"/>
+                        <if expression="HasEnoughCapacity(weightKg, hubMaxCapacity, hubCurrentLoad) == true">
+                            <then>
+                                <assign variable="hubCurrentLoad" expression="hubCurrentLoad + weightKg"/>
+                                <assign variable="totalApprovedWeight" expression="totalApprovedWeight + weightKg"/>
+                                <assign variable="approvedBatches" expression="approvedBatches + 1"/>
+                                <if expression="materialCode == &quot;PLS&quot;">
+                                    <then>
+                                        <assign variable="plasticWeight" expression="plasticWeight + weightKg"/>
+                                    </then>
+                                    <else>
+                                        <if expression="materialCode == &quot;MTL&quot;">
+                                            <then>
+                                                <assign variable="metalWeight" expression="metalWeight + weightKg"/>
+                                            </then>
+                                            <else>
+                                                <assign variable="otherWeight" expression="otherWeight + weightKg"/>
+                                            </else>
+                                        </if>
+                                    </else>
+                                </if>
+                                <assign variable="statusMessage" expression="&quot;ACCEPTED - Logged for hub (&quot; &amp; actionType &amp; &quot;)&quot;"/>
+                            </then>
+                            <else>
+                                <assign variable="rejectedBatches" expression="rejectedBatches + 1"/>
+                                <assign variable="statusMessage" expression="&quot;DEFERRED - Exceeds available capacity (&quot; &amp; availableSpace &amp; &quot; kg remaining)&quot;"/>
+                            </else>
+                        </if>
+                    </then>
+                    <else>
+                        <assign variable="rejectedBatches" expression="rejectedBatches + 1"/>
+                        <assign variable="statusMessage" expression="&quot;INVALID INPUT - Verify material code, positive weight (&gt;0), and mode&quot;"/>
+                    </else>
+                </if>
+                <output expression="statusMessage" newline="True"/>
+                <output expression="&quot;Process another batch? (Y/N): &quot;" newline="True"/>
+                <input variable="choiceInput"/>
+                <assign variable="continueSession" expression="choiceInput"/>
+            </while>
+            <assign variable="avgWeight" expression="CalculateAverageWeight(totalApprovedWeight, approvedBatches)"/>
+            <output expression="&quot;=== SESSION SUMMARY ===&quot;" newline="True"/>
+            <output expression="&quot;Approved Batches: &quot; &amp; approvedBatches" newline="True"/>
+            <output expression="&quot;Rejected/Deferred Batches: &quot; &amp; rejectedBatches" newline="True"/>
+            <output expression="&quot;Total Approved Weight (kg): &quot; &amp; totalApprovedWeight" newline="True"/>
+            <output expression="&quot;Plastic (kg): &quot; &amp; plasticWeight &amp; &quot; | Metal (kg): &quot; &amp; metalWeight &amp; &quot; | Other (kg): &quot; &amp; otherWeight" newline="True"/>
+            <output expression="&quot;Average Approved Batch Weight (kg): &quot; &amp; avgWeight" newline="True"/>
+        </body>
+    </function>
+    <function name="CalculateAverageWeight" type="Real" variable="avg">
+        <parameters>
+            <parameter name="totalApprovedWeight" type="Real" array="False"/>
+            <parameter name="approvedBatches" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="avg" type="Real" array="False" size=""/>
+            <if expression="approvedBatches &gt; 0">
+                <then>
+                    <assign variable="avg" expression="totalApprovedWeight / approvedBatches"/>
+                </then>
+                <else>
+                    <assign variable="avg" expression="0.0"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="HasEnoughCapacity" type="Boolean" variable="hasCapacity">
+        <parameters>
+            <parameter name="weightKg" type="Real" array="False"/>
+            <parameter name="hubMaxCapacity" type="Real" array="False"/>
+            <parameter name="hubCurrentLoad" type="Real" array="False"/>
+        </parameters>
+        <body>
+            <declare name="availableSpace" type="Real" array="False" size=""/>
+            <declare name="hasCapacity" type="Boolean" array="False" size=""/>
+            <assign variable="availableSpace" expression="hubMaxCapacity - hubCurrentLoad"/>
+            <if expression="weightKg &lt;= availableSpace">
+                <then>
+                    <assign variable="hasCapacity" expression="true"/>
+                </then>
+                <else>
+                    <assign variable="hasCapacity" expression="false"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="IsValidBatch" type="Boolean" variable="isValid">
+        <parameters>
+            <parameter name="materialCode" type="String" array="False"/>
+            <parameter name="weightKg" type="Real" array="False"/>
+            <parameter name="actionType" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="isValid" type="Boolean" array="False" size=""/>
+            <if expression="(materialCode == &quot;PLS&quot; OR materialCode == &quot;MTL&quot; OR materialCode == &quot;PPR&quot; OR materialCode == &quot;ORG&quot;) AND weightKg &gt; 0 AND (actionType == &quot;DROP&quot; OR actionType == &quot;PICKUP&quot;)">
+                <then>
+                    <assign variable="isValid" expression="true"/>
+                </then>
+                <else>
+                    <assign variable="isValid" expression="false"/>
+                </else>
+            </if>
+        </body>
+    </function>
+</flowgorithm>
