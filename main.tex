@@ -1,0 +1,196 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\lstset{
+	basicstyle=\ttfamily\scriptsize,
+	breaklines=true,
+	breakatwhitespace=true,
+	frame=single,
+	backgroundcolor=\color{gray!10},
+	showstringspaces=false,
+	xleftmargin=0pt,
+	xrightmargin=2pt,
+	aboveskip=2pt,
+	belowskip=2pt,
+	columns=fixed,
+	keepspaces=true,
+	tabsize=2
+}
+
+\title[Waste Drop-Off Logic]{Community Recyclables \& Waste Drop-Off Coordination System}
+\subtitle{PROG101: Principles of Programming Logic \& Design (Group D -- BSEM1101F)}
+\author[Group D -- BSEM1101F]{%
+	Brima John Sesay\texorpdfstring{\\}{, }
+	Kadijatu Osman Conteh\texorpdfstring{\\}{, }
+	Nafisatu Sesay\texorpdfstring{\\}{, }
+	Joseph Calvin Turay\texorpdfstring{\\}{, }
+	Amadu Sajor Barrie
+}
+\institute[]{Limkokwing University of Creative Technology}
+\date[]{}
+
+\makeatletter
+\setbeamertemplate{title page}{%
+	\vspace*{0.1cm}
+	{\centering
+		{\large\bfseries\color{structure} \insertinstitute\par}
+		\vspace{0.25cm}
+		{\Large\bfseries \inserttitle\par}
+		\ifx\insertsubtitle\@empty\else
+		\vspace{0.1cm}
+		{\normalsize \insertsubtitle\par}
+		\fi
+		\vspace{0.3cm}
+		{\small \insertauthor\par}
+	}
+	\vfill
+	\begin{flushright}
+		\small\bfseries\color{black!80} December 2026
+	\end{flushright}
+}
+\makeatother
+
+\begin{document}
+	
+	% Slide 1: Title Slide
+	\begin{frame}[plain]
+		\titlepage
+	\end{frame}
+	
+	% Slide 2: Problem Statement & Background
+	\begin{frame}{Problem Statement \& Background}
+		\begin{itemize}
+			\item \textbf{Context:} In Freetown and similar urban areas, household and organic waste make up roughly 50--85\% of urban waste, while collection covers about 35--55\%, leaving refuse in streets and drainage lines.
+			\item \textbf{Problem:} Community drop-off and pickup points lack consistent intake rules and capacity checks before accepting loads.
+			\item \textbf{Key Bottlenecks:}
+			\begin{itemize}
+				\item No standard format for material code, weight (kg), and \texttt{DROP}/\texttt{PICKUP} mode.
+				\item Risk of exceeding hub storage space (500.0 kg max, 120.0 kg initial load).
+				\item Missing summary of approved vs. rejected/deferred batches and average weight.
+			\end{itemize}
+		\end{itemize}
+	\end{frame}
+	
+	% Slide 3: Proposed Solution & Modular IPO Design
+	\begin{frame}{Proposed Solution \& Modular IPO Design}
+		\begin{block}{Logic-First Design}
+			Structured in Flowgorithm and pseudocode for community drop-off hubs without building a full software application.
+		\end{block}
+		\vspace{0.1cm}
+		\small
+		\begin{itemize}
+			\item \textbf{Input Validator (\texttt{IsValidBatch}):} Checks valid material (\texttt{PLS}, \texttt{MTL}, \texttt{PPR}, \texttt{ORG}), weight $> 0$, and action (\texttt{DROP} or \texttt{PICKUP}).
+			\item \textbf{Capacity Check (\texttt{HasEnoughCapacity}):} Computes \texttt{hubMaxCapacity - hubCurrentLoad} before approving a batch.
+			\item \textbf{Session Loop:} Repeats intake while input is \texttt{"Y"} or \texttt{"y"}, updating counters and weights.
+			\item \textbf{Summary Output (\texttt{CalculateAverageWeight}):} Prints session totals and guards against division by zero when \texttt{approvedBatches = 0}.
+		\end{itemize}
+	\end{frame}
+	
+	% Slide 4: Helper Function Pseudocode
+	\begin{frame}[fragile]{Algorithms \& Pseudocode: Helper Functions}
+		\begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.3}{7.6}\selectfont]
+			FUNCTION IsValidBatch(materialCode : STRING, weightKg : REAL, actionType : STRING) : BOOLEAN
+			IF (materialCode = "PLS" OR materialCode = "MTL" OR materialCode = "PPR" OR materialCode = "ORG")
+			AND weightKg > 0 AND (actionType = "DROP" OR actionType = "PICKUP") THEN
+			RETURN TRUE
+			ELSE RETURN FALSE
+			ENDIF
+			ENDFUNCTION
+			
+			FUNCTION HasEnoughCapacity(weightKg : REAL, hubMaxCapacity : REAL, hubCurrentLoad : REAL) : BOOLEAN
+			availableSpace <- hubMaxCapacity - hubCurrentLoad
+			RETURN (weightKg <= availableSpace)
+			ENDFUNCTION
+			
+			FUNCTION CalculateAverageWeight(totalApprovedWeight : REAL, approvedBatches : INTEGER) : REAL
+			IF approvedBatches > 0 THEN RETURN totalApprovedWeight / approvedBatches
+			ELSE RETURN 0.0
+			ENDIF
+			ENDFUNCTION
+		\end{lstlisting}
+	\end{frame}
+	
+	% Slide 5: Main Loop Logic & Flowgorithm Verification
+	\begin{frame}[fragile]{Main Loop Logic \& Flowgorithm Verification}
+		\begin{columns}[T,totalwidth=\textwidth]
+			\begin{column}{0.56\textwidth}
+				\begin{lstlisting}[basicstyle=\ttfamily\fontsize{5.8}{8}\selectfont]
+					WHILE continueSession = "Y" OR "y" DO
+					INPUT materialCode, weightKg, actionType
+					IF IsValidBatch(...) THEN
+					IF HasEnoughCapacity(...) THEN
+					Update load, weight & approvedBatches
+					statusMessage <- "ACCEPTED"
+					ELSE
+					rejectedBatches <- rejectedBatches + 1
+					statusMessage <- "DEFERRED"
+					ENDIF
+					ELSE
+					rejectedBatches <- rejectedBatches + 1
+					statusMessage <- "INVALID INPUT"
+					ENDIF
+					ENDWHILE
+				\end{lstlisting}
+			\end{column}
+			\begin{column}{0.42\textwidth}
+				\footnotesize
+				\textbf{Flowgorithm Test Cases:}
+				\setlength{\itemsep}{2pt}
+				\begin{itemize}
+					\item \textbf{Test 1 (Valid):} \texttt{PLS, 80kg, DROP} $\rightarrow$ \texttt{ACCEPTED} (300 kg left).
+					\item \textbf{Test 2 (Overflow):} \texttt{MTL, 400kg, DROP} $\rightarrow$ \texttt{DEFERRED} (exceeds 300 kg).
+					\item \textbf{Test 3 (Invalid):} \texttt{XZZ, -10kg} $\rightarrow$ \texttt{INVALID INPUT}.
+					\item \textbf{Summary:} 1 Approved, 2 Rejected/Deferred, Avg = 80 kg.
+				\end{itemize}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% Slide 6: Helper Flowcharts
+	\begin{frame}{Flowgorithm Flowcharts: Helper Functions}
+		\begin{columns}[c]
+			\begin{column}{0.33\textwidth}
+				\centering
+				\includegraphics[width=\textwidth, height=0.66\textheight, keepaspectratio]{Group D Waste - IsValidBatch.png}\\
+				\scriptsize\texttt{IsValidBatch}
+			\end{column}
+			\begin{column}{0.33\textwidth}
+				\centering
+				\includegraphics[width=\textwidth, height=0.66\textheight, keepaspectratio]{Group D Waste - HasEnoughCapacity.png}\\
+				\scriptsize\texttt{HasEnoughCapacity}
+			\end{column}
+			\begin{column}{0.33\textwidth}
+				\centering
+				\includegraphics[width=\textwidth, height=0.66\textheight, keepaspectratio]{Group D Waste - CalculateAverageWeight.png}\\
+				\scriptsize\texttt{CalculateAverageWeight}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% Slide 7: Main Flowchart
+	\begin{frame}{Flowgorithm Flowchart: Main Program}
+		\centering
+		\includegraphics[height=0.76\textheight, keepaspectratio]{main_flowchart.png}
+	\end{frame}
+	
+	% Slide 8: Open Source, DPGs, SDG 12 & Impact
+	\begin{frame}{Open Source, DPGs, SDG 12 \& Community Impact}
+		\small
+		\begin{itemize}
+			\item \textbf{SDG 12:} Supports waste reduction through sorting (Target 12.5) and sustainability awareness (Target 12.8).
+			\item \textbf{Open Source \& DPGs:} Free to inspect, modify, and share without licensing fees or heavy infrastructure.
+			\item \textbf{Community Impact:} Cuts wasted collector trips, helps keep drains clearer, and tracks recovered material weights.
+			\item \textbf{Sustainability:} Long-term use depends on local hub routines and clear team ownership.
+		\end{itemize}
+	\end{frame}
+	
+\end{document}
